@@ -7,42 +7,25 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body {
-            background-image: url('Imagem1.png');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-            position: relative;
-        }
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0, 0, 0, 0.6);
-            z-index: 0;
-        }
+        body { background-image: url('Imagem1.png'); background-size: cover; background-position: center; background-attachment: fixed; position: relative; }
+        body::before { content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 0; }
         .min-h-screen { position: relative; z-index: 1; }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 1rem;
-        }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 1rem; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body class="bg-gray-100">
-    <div class="min-h-screen flex items-center justify-center p-4">
+    <div id="loadingScreen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="text-white text-center"><p>Autenticando...</p></div>
+    </div>
+
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 hidden">
         <div class="bg-white p-8 rounded-xl shadow-2xl w-96 glass-card">
             <div class="flex justify-center mb-4">
-                <div class="bg-blue-100 rounded-full p-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-blue-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                    </svg>
-                </div>
+                <img src="https://lklqwzdzcuknjsowarvz.supabase.co/storage/v1/object/public/imagens/Santa%20Branca%20Logo.png" alt="Prefeitura de Santa Branca" class="w-full h-auto" style="max-width:230px;" onerror="this.style.display='none'">
             </div>
             <h2 class="text-2xl font-bold text-center text-gray-800">Portal SME</h2>
             <p class="text-center text-sm text-gray-500 mb-6">Secretaria Municipal de Santa Branca</p>
-
             <form id="loginForm">
                 <div class="mb-4 group">
                     <label for="email" class="flex items-center gap-2 text-gray-700 mb-2 font-medium">
@@ -85,28 +68,23 @@
                         </button>
                     </div>
                 </div>
-                <button type="submit"
-                        class="w-full bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/40 disabled:opacity-70 disabled:cursor-not-allowed">
-                    Entrar
-                </button>
+                <button type="submit" class="w-full bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/40 disabled:opacity-70 disabled:cursor-not-allowed">Entrar</button>
             </form>
-
             <div id="mensagemErro" class="mt-4 text-red-500 text-center hidden text-sm" role="alert"></div>
             <p class="mt-6 text-center text-xs text-gray-500">Apenas usuários autorizados</p>
         </div>
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://zoyiphlxylsxhefmkcwz.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_bgyHgeKxR7-3ftWx0wYVxg_5k_n7Pzx';
+        const SITE_SUPABASE_URL = 'https://zoyiphlxylsxhefmkcwz.supabase.co';
+        const SITE_SUPABASE_KEY = 'sb_publishable_bgyHgeKxR7-3ftWx0wYVxg_5k_n7Pzx';
+        const supabaseSite = window.supabase.createClient(SITE_SUPABASE_URL, SITE_SUPABASE_KEY);
 
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        async function verificarSessao() {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) {
-                window.location.href = 'portal.html';
-            }
+        async function init() {
+            const { data: { session } } = await supabaseSite.auth.getSession();
+            if (session) { window.location.replace('portal.html'); return; }
+            document.getElementById('loadingScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
         }
 
         // Mostrar/ocultar senha
@@ -129,36 +107,23 @@
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-
-            const email = document.getElementById('email').value;
-            const senha = document.getElementById('senha').value;
             // Seleciona especificamente o botão de envio (o formulário agora tem outro botão: o do olho)
-            const btnSubmit = e.target.querySelector('button[type="submit"]');
-            const msgErro = document.getElementById('mensagemErro');
-            const textoOriginal = btnSubmit.textContent;
-
-            btnSubmit.textContent = 'Entrando...';
-            btnSubmit.disabled = true;
-
-            const { error } = await supabaseClient.auth.signInWithPassword({
-                email: email,
-                password: senha
-            });
-
-            btnSubmit.textContent = textoOriginal;
-            btnSubmit.disabled = false;
-
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.textContent = 'Entrando...'; btn.disabled = true;
+            const { error } = await supabaseSite.auth.signInWithPassword({ email: document.getElementById('email').value, password: document.getElementById('senha').value });
+            btn.textContent = 'Entrar'; btn.disabled = false;
             if (error) {
-                msgErro.textContent = '❌ E-mail ou senha inválidos';
-                msgErro.classList.remove('hidden');
-                setTimeout(() => msgErro.classList.add('hidden'), 3000);
-                return;
+                const msg = document.getElementById('mensagemErro');
+                console.error(error);
+                msg.textContent = error.message === 'Invalid login credentials'
+                    ? '❌ E-mail ou senha inválidos'
+                    : '❌ Erro no login: ' + error.message; msg.classList.remove('hidden');
+                setTimeout(() => msg.classList.add('hidden'), 3000);
+            } else {
+                window.location.href = 'portal.html';
             }
-
-            window.location.href = 'portal.html';
         });
-
-        verificarSessao();
+        init();
     </script>
 </body>
 </html>
